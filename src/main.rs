@@ -3,7 +3,7 @@ mod canvas_texture;
 mod renderer;
 
 use eframe::CreationContext;
-use eframe::egui::{self, ImageSource, PointerButton};
+use eframe::egui::{self, Image, ImageSource, PointerButton, Pos2, Rect};
 
 use crate::canvas::Canvas;
 use crate::canvas_texture::CanvasTexture;
@@ -28,8 +28,6 @@ struct XFAnimApp {
 impl eframe::App for XFAnimApp {
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
         egui::CentralPanel::default().show(ui, |ui| {
-            ui.heading("XFAnimRS");
-            ui.image(ImageSource::Texture(self.canvas_texture.texture));
             ui.input(|i| {
                 if i.pointer.button_released(PointerButton::Primary) {
                     Renderer::clear(&mut self.canvas).unwrap();
@@ -40,7 +38,12 @@ impl eframe::App for XFAnimApp {
                     Renderer::draw_stroke(&mut self.canvas, pos).unwrap();
                     self.canvas_texture.update(&self.canvas);
                 }
-            })
+            });
+            ui.place(
+                Rect::from_points(&[Pos2::new(0.0, 0.0), Pos2::new(640.0, 480.0)]),
+                Image::new(ImageSource::Texture(self.canvas_texture.texture)),
+            );
+            ui.heading("XFAnimRS");
         });
     }
 }

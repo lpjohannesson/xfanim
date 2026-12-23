@@ -2,17 +2,20 @@ mod canvas;
 mod canvas_texture;
 mod renderer;
 mod scene;
+mod shape_operator;
 mod tracer;
 
 use std::error::Error;
 
 use eframe::CreationContext;
 use eframe::egui::{self, Image, ImageSource, PointerButton, Pos2, Rect};
+use linesweeper::BinaryOp;
 
 use crate::canvas::Canvas;
 use crate::canvas_texture::CanvasTexture;
 use crate::renderer::Renderer;
 use crate::scene::Scene;
+use crate::shape_operator::ShapeOperator;
 use crate::tracer::Tracer;
 
 fn main() -> eframe::Result {
@@ -49,11 +52,11 @@ impl eframe::App for XFAnimApp {
             });
             ui.place(
                 Rect::from_points(&[Pos2::new(0.0, 0.0), Pos2::new(640.0, 480.0)]),
-                Image::new(ImageSource::Texture(self.stroke_canvas_texture.texture)),
+                Image::new(ImageSource::Texture(self.render_canvas_texture.texture)),
             );
             ui.place(
                 Rect::from_points(&[Pos2::new(0.0, 0.0), Pos2::new(640.0, 480.0)]),
-                Image::new(ImageSource::Texture(self.render_canvas_texture.texture)),
+                Image::new(ImageSource::Texture(self.stroke_canvas_texture.texture)),
             );
             ui.heading("XFAnimRS");
         });
@@ -81,7 +84,11 @@ impl XFAnimApp {
     }
 
     fn apply_stroke(&mut self) -> Result<(), Box<dyn Error>> {
-        self.scene.shape = Tracer::trace_stroke(&self.stroke_canvas)?;
+        self.scene.shape = ShapeOperator::apply_op(
+            &self.scene.shape,
+            &Tracer::trace_stroke(&self.stroke_canvas)?,
+            BinaryOp::Union,
+        )?;
 
         Renderer::clear(&mut self.stroke_canvas)?;
         self.stroke_canvas_texture.update(&self.stroke_canvas);

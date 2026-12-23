@@ -51,7 +51,6 @@ impl Renderer {
 
         cr.set_operator(Operator::Source);
         cr.set_antialias(Antialias::Default);
-        cr.set_source_rgba(1.0, 1.0, 1.0, 1.0);
 
         for path_el in scene.shape.iter() {
             match path_el {
@@ -63,7 +62,11 @@ impl Renderer {
             }
         }
 
-        cr.fill()?;
+        cr.set_source_rgba(1.0, 1.0, 1.0, 1.0);
+        cr.fill_preserve()?;
+        cr.set_source_rgba(0.75, 0.75, 0.75, 0.75);
+        cr.set_line_width(2.0);
+        cr.stroke()?;
         Ok(())
     }
 }

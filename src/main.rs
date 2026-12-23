@@ -3,7 +3,7 @@ mod canvas_texture;
 mod renderer;
 
 use eframe::CreationContext;
-use eframe::egui::{self, ImageSource};
+use eframe::egui::{self, ImageSource, PointerButton};
 
 use crate::canvas::Canvas;
 use crate::canvas_texture::CanvasTexture;
@@ -31,7 +31,12 @@ impl eframe::App for XFAnimApp {
             ui.heading("XFAnimRS");
             ui.image(ImageSource::Texture(self.canvas_texture.texture));
             ui.input(|i| {
-                if let Some(pos) = i.pointer.hover_pos() {
+                if i.pointer.button_released(PointerButton::Primary) {
+                    Renderer::clear(&mut self.canvas).unwrap();
+                    self.canvas_texture.update(&self.canvas);
+                } else if i.pointer.button_down(PointerButton::Primary)
+                    && let Some(pos) = i.pointer.interact_pos()
+                {
                     Renderer::draw_stroke(&mut self.canvas, pos).unwrap();
                     self.canvas_texture.update(&self.canvas);
                 }

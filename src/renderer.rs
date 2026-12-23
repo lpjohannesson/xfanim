@@ -32,4 +32,13 @@ impl Renderer {
         cr.fill()?;
         Ok(())
     }
+
+    pub fn clear(canvas: &mut Canvas) -> Result<(), Box<dyn Error>> {
+        let cr = Renderer::create_cr(canvas)?;
+        cr.set_source_rgba(0.0, 0.0, 0.0, 0.0);
+        cr.set_operator(Operator::Clear);
+        cr.paint()?;
+
+        Ok(())
+    }
 }

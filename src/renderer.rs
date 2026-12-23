@@ -23,20 +23,29 @@ impl Renderer {
         }
     }
 
+    fn set_color(cr: &Context, color: &[f32; 4]) {
+        cr.set_source_rgba(
+            color[0] as f64,
+            color[1] as f64,
+            color[2] as f64,
+            color[3] as f64,
+        );
+    }
+
     pub fn draw_stroke(canvas: &mut Canvas, pos: egui::Pos2) -> Result<(), Box<dyn Error>> {
-        let cr = Renderer::create_cr(canvas)?;
+        let cr = Self::create_cr(canvas)?;
+        Self::set_color(&cr, &[1.0, 1.0, 1.0, 1.0]);
         cr.set_operator(Operator::Source);
         cr.set_antialias(Antialias::None);
 
-        cr.set_source_rgba(1.0, 1.0, 1.0, 1.0);
         cr.arc(pos.x as f64, pos.y as f64, 10.0, 0.0, 2.0 * PI);
         cr.fill()?;
         Ok(())
     }
 
     pub fn clear(canvas: &mut Canvas) -> Result<(), Box<dyn Error>> {
-        let cr = Renderer::create_cr(canvas)?;
-        cr.set_source_rgba(0.0, 0.0, 0.0, 0.0);
+        let cr = Self::create_cr(canvas)?;
+        Self::set_color(&cr, &[0.0, 0.0, 0.0, 0.0]);
         cr.set_operator(Operator::Clear);
         cr.paint()?;
 
@@ -44,29 +53,28 @@ impl Renderer {
     }
 
     pub fn render_scene(scene: &Scene, canvas: &mut Canvas) -> Result<(), Box<dyn Error>> {
-        let cr = Renderer::create_cr(canvas)?;
-        cr.set_source_rgba(0.0, 0.0, 0.0, 0.0);
+        let cr = Self::create_cr(canvas)?;
+        Self::set_color(&cr, &[0.0, 0.0, 0.0, 0.0]);
         cr.set_operator(Operator::Clear);
         cr.paint()?;
 
         cr.set_operator(Operator::Source);
         cr.set_antialias(Antialias::Default);
 
-        for path_el in scene.shape.iter() {
-            match path_el {
-                PathEl::MoveTo(p) => cr.move_to(p.x, p.y),
-                PathEl::LineTo(p) => cr.line_to(p.x, p.y),
-                PathEl::CurveTo(p1, p2, p3) => cr.curve_to(p1.x, p1.y, p2.x, p2.y, p3.x, p3.y),
-                PathEl::ClosePath => cr.close_path(),
-                _ => {}
+        for shape in scene.shapes.iter() {
+            for path_el in shape.shape.iter() {
+                match path_el {
+                    PathEl::MoveTo(p) => cr.move_to(p.x, p.y),
+                    PathEl::LineTo(p) => cr.line_to(p.x, p.y),
+                    PathEl::CurveTo(p1, p2, p3) => cr.curve_to(p1.x, p1.y, p2.x, p2.y, p3.x, p3.y),
+                    PathEl::ClosePath => cr.close_path(),
+                    _ => {}
+                }
             }
+            Self::set_color(&cr, &shape.color);
+            cr.fill()?;
         }
 
-        cr.set_source_rgba(1.0, 1.0, 1.0, 1.0);
-        cr.fill_preserve()?;
-        cr.set_source_rgba(0.75, 0.75, 0.75, 0.75);
-        cr.set_line_width(2.0);
-        cr.stroke()?;
         Ok(())
     }
 }

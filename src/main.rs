@@ -8,13 +8,13 @@ mod tracer;
 use std::error::Error;
 
 use eframe::CreationContext;
-use eframe::egui::{self, Image, ImageSource, PointerButton, Pos2, Rect};
+use eframe::egui::{self, Image, ImageSource, PointerButton, Pos2, Rect, containers::Window};
 use linesweeper::BinaryOp;
 
 use crate::canvas::Canvas;
 use crate::canvas_texture::CanvasTexture;
 use crate::renderer::Renderer;
-use crate::scene::Scene;
+use crate::scene::{FilledShape, Scene};
 use crate::shape_operator::ShapeOperator;
 use crate::tracer::Tracer;
 
@@ -35,6 +35,7 @@ struct XFAnimApp {
     render_canvas: Canvas,
     render_canvas_texture: CanvasTexture,
     scene: Scene,
+    selected_color: u32,
 }
 
 impl eframe::App for XFAnimApp {
@@ -59,6 +60,16 @@ impl eframe::App for XFAnimApp {
                 Image::new(ImageSource::Texture(self.stroke_canvas_texture.texture)),
             );
             ui.heading("XFAnimRS");
+            Window::new("Palette").show(ui.ctx(), |ui| {
+                ui.horizontal(|ui| {
+                    for shape in self.scene.shapes.iter_mut() {
+                        ui.color_edit_button_rgba_premultiplied(&mut shape.color);
+                    }
+                });
+                if ui.button("Add color").clicked() {
+                    self.scene.shapes.push(FilledShape::create());
+                }
+            });
         });
     }
 }
@@ -80,12 +91,14 @@ impl XFAnimApp {
             scene,
             render_canvas,
             render_canvas_texture,
+            selected_color: 0,
         }
     }
 
     fn apply_stroke(&mut self) -> Result<(), Box<dyn Error>> {
-        self.scene.shape = ShapeOperator::apply_op(
-            &self.scene.shape,
+        let shape = &mut self.scene.shapes[0];
+        shape.shape = ShapeOperator::apply_op(
+            &shape.shape,
             &Tracer::trace_stroke(&self.stroke_canvas)?,
             BinaryOp::Union,
         )?;

@@ -1,6 +1,10 @@
 mod canvas;
 mod canvas_texture;
 mod renderer;
+mod scene;
+mod tracer;
+
+use std::error::Error;
 
 use eframe::CreationContext;
 use eframe::egui::{self, Image, ImageSource, PointerButton, Pos2, Rect};
@@ -8,6 +12,8 @@ use eframe::egui::{self, Image, ImageSource, PointerButton, Pos2, Rect};
 use crate::canvas::Canvas;
 use crate::canvas_texture::CanvasTexture;
 use crate::renderer::Renderer;
+use crate::scene::Scene;
+use crate::tracer::Tracer;
 
 fn main() -> eframe::Result {
     eframe::run_native(
@@ -21,8 +27,11 @@ fn main() -> eframe::Result {
 }
 
 struct XFAnimApp {
-    canvas: Canvas,
-    canvas_texture: CanvasTexture,
+    stroke_canvas: Canvas,
+    stroke_canvas_texture: CanvasTexture,
+    render_canvas: Canvas,
+    render_canvas_texture: CanvasTexture,
+    scene: Scene,
 }
 
 impl eframe::App for XFAnimApp {
@@ -30,18 +39,21 @@ impl eframe::App for XFAnimApp {
         egui::CentralPanel::default().show(ui, |ui| {
             ui.input(|i| {
                 if i.pointer.button_released(PointerButton::Primary) {
-                    Renderer::clear(&mut self.canvas).unwrap();
-                    self.canvas_texture.update(&self.canvas);
+                    self.apply_stroke().unwrap();
                 } else if i.pointer.button_down(PointerButton::Primary)
                     && let Some(pos) = i.pointer.interact_pos()
                 {
-                    Renderer::draw_stroke(&mut self.canvas, pos).unwrap();
-                    self.canvas_texture.update(&self.canvas);
+                    Renderer::draw_stroke(&mut self.stroke_canvas, pos).unwrap();
+                    self.stroke_canvas_texture.update(&self.stroke_canvas);
                 }
             });
             ui.place(
                 Rect::from_points(&[Pos2::new(0.0, 0.0), Pos2::new(640.0, 480.0)]),
-                Image::new(ImageSource::Texture(self.canvas_texture.texture)),
+                Image::new(ImageSource::Texture(self.stroke_canvas_texture.texture)),
+            );
+            ui.place(
+                Rect::from_points(&[Pos2::new(0.0, 0.0), Pos2::new(640.0, 480.0)]),
+                Image::new(ImageSource::Texture(self.render_canvas_texture.texture)),
             );
             ui.heading("XFAnimRS");
         });
@@ -50,11 +62,33 @@ impl eframe::App for XFAnimApp {
 
 impl XFAnimApp {
     pub fn new(cc: &CreationContext<'_>) -> XFAnimApp {
-        let canvas = Canvas::create((640, 480)).unwrap();
-        let canvas_texture = CanvasTexture::create(&cc.egui_ctx, &canvas);
+        let size = (640, 480);
+
+        let stroke_canvas = Canvas::create(size).unwrap();
+        let stroke_canvas_texture = CanvasTexture::create(&cc.egui_ctx, &stroke_canvas);
+
+        let render_canvas = Canvas::create(size).unwrap();
+        let render_canvas_texture = CanvasTexture::create(&cc.egui_ctx, &render_canvas);
+
+        let scene = Scene::create();
         XFAnimApp {
-            canvas,
-            canvas_texture,
+            stroke_canvas,
+            stroke_canvas_texture,
+            scene,
+            render_canvas,
+            render_canvas_texture,
         }
+    }
+
+    fn apply_stroke(&mut self) -> Result<(), Box<dyn Error>> {
+        self.scene.shape = Tracer::trace_stroke(&self.stroke_canvas)?;
+
+        Renderer::clear(&mut self.stroke_canvas)?;
+        self.stroke_canvas_texture.update(&self.stroke_canvas);
+
+        Renderer::render_scene(&self.scene, &mut self.render_canvas)?;
+        self.render_canvas_texture.update(&self.render_canvas);
+
+        Ok(())
     }
 }

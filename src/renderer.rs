@@ -2,8 +2,9 @@ use std::{error::Error, f64::consts::PI};
 
 use cairo::{Antialias, Context, Format, ImageSurface, Operator};
 use eframe::egui;
+use kurbo::PathEl;
 
-use crate::canvas::Canvas;
+use crate::{canvas::Canvas, scene::Scene};
 
 pub struct Renderer {}
 
@@ -39,6 +40,30 @@ impl Renderer {
         cr.set_operator(Operator::Clear);
         cr.paint()?;
 
+        Ok(())
+    }
+
+    pub fn render_scene(scene: &Scene, canvas: &mut Canvas) -> Result<(), Box<dyn Error>> {
+        let cr = Renderer::create_cr(canvas)?;
+        cr.set_source_rgba(0.0, 0.0, 0.0, 0.0);
+        cr.set_operator(Operator::Clear);
+        cr.paint()?;
+
+        cr.set_operator(Operator::Source);
+        cr.set_antialias(Antialias::Default);
+        cr.set_source_rgba(1.0, 1.0, 1.0, 1.0);
+
+        for path_el in scene.shape.iter() {
+            match path_el {
+                PathEl::MoveTo(p) => cr.move_to(p.x, p.y),
+                PathEl::LineTo(p) => cr.line_to(p.x, p.y),
+                PathEl::CurveTo(p1, p2, p3) => cr.curve_to(p1.x, p1.y, p2.x, p2.y, p3.x, p3.y),
+                PathEl::ClosePath => cr.close_path(),
+                _ => {}
+            }
+        }
+
+        cr.fill()?;
         Ok(())
     }
 }

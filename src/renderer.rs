@@ -1,6 +1,6 @@
 use std::{error::Error, f64::consts::PI};
 
-use cairo::{Context, Format, ImageSurface, Operator};
+use cairo::{Antialias, Context, Format, ImageSurface, Operator};
 
 use crate::canvas::Canvas;
 
@@ -18,8 +18,10 @@ impl Renderer {
             )?;
 
             let cr = Context::new(&surface)?;
-            cr.set_source_rgba(1.0, 1.0, 1.0, 1.0);
             cr.set_operator(Operator::Source);
+            cr.set_antialias(Antialias::None);
+
+            cr.set_source_rgba(1.0, 1.0, 1.0, 1.0);
             cr.paint()?;
 
             cr.set_source_rgba(0.0, 0.0, 0.0, 0.0);

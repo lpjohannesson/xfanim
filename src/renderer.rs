@@ -1,7 +1,7 @@
-use std::{error::Error, f64::consts::PI};
+use std::error::Error;
 
-use cairo::{Antialias, Context, Format, ImageSurface, Operator};
-use eframe::egui;
+use cairo::{Antialias, Context, Format, ImageSurface, LineCap, Operator};
+use eframe::egui::Pos2;
 use kurbo::PathEl;
 
 use crate::{canvas::Canvas, scene::Scene};
@@ -32,14 +32,21 @@ impl Renderer {
         );
     }
 
-    pub fn draw_stroke(canvas: &mut Canvas, pos: egui::Pos2) -> Result<(), Box<dyn Error>> {
+    pub fn draw_stroke(
+        canvas: &mut Canvas,
+        pos: Pos2,
+        last_pos: Pos2,
+    ) -> Result<(), Box<dyn Error>> {
         let cr = Self::create_cr(canvas)?;
         Self::set_color(&cr, &[0.0, 0.0, 0.0, 1.0]);
         cr.set_operator(Operator::Source);
         cr.set_antialias(Antialias::None);
 
-        cr.arc(pos.x as f64, pos.y as f64, 10.0, 0.0, 2.0 * PI);
-        cr.fill()?;
+        cr.set_line_cap(LineCap::Round);
+        cr.set_line_width(5.0);
+        cr.move_to(last_pos.x as f64, last_pos.y as f64);
+        cr.line_to(pos.x as f64, pos.y as f64);
+        cr.stroke()?;
         Ok(())
     }
 

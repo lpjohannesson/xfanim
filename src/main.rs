@@ -38,7 +38,7 @@ struct XFAnimApp {
     render_canvas_texture: CanvasTexture,
     scene: Scene,
     selected_color: usize,
-    pen_down: bool,
+    last_pen_pos: Option<Pos2>,
 }
 
 impl eframe::App for XFAnimApp {
@@ -58,9 +58,10 @@ impl eframe::App for XFAnimApp {
                 if !draw_panel.contains_pointer() {
                     return;
                 }
-                if !self.pen_down {
+
+                if self.last_pen_pos == None {
                     if i.pointer.button_pressed(PointerButton::Primary) {
-                        self.pen_down = true;
+                        self.last_pen_pos = i.pointer.interact_pos();
                     } else {
                         return;
                     }
@@ -71,9 +72,12 @@ impl eframe::App for XFAnimApp {
                     update_scene = true;
                 } else if i.pointer.button_down(PointerButton::Primary)
                     && let Some(pos) = i.pointer.interact_pos()
+                    && let Some(last_pos) = self.last_pen_pos
                 {
-                    Renderer::draw_stroke(&mut self.stroke_canvas, pos).unwrap();
+                    Renderer::draw_stroke(&mut self.stroke_canvas, pos, last_pos).unwrap();
                     self.stroke_canvas_texture.update(&self.stroke_canvas);
+
+                    self.last_pen_pos = Some(pos);
                 }
             });
             ui.heading("XFAnimRS");
@@ -139,7 +143,7 @@ impl XFAnimApp {
             render_canvas,
             render_canvas_texture,
             selected_color: 0,
-            pen_down: false,
+            last_pen_pos: None,
         }
     }
 
@@ -161,7 +165,7 @@ impl XFAnimApp {
         Renderer::clear(&mut self.stroke_canvas)?;
         self.stroke_canvas_texture.update(&self.stroke_canvas);
 
-        self.pen_down = false;
+        self.last_pen_pos = None;
 
         Ok(())
     }

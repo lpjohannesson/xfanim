@@ -25,9 +25,9 @@ impl Renderer {
 
     fn set_color(cr: &Context, color: &[f32; 4]) {
         cr.set_source_rgba(
-            color[0] as f64,
-            color[1] as f64,
             color[2] as f64,
+            color[1] as f64,
+            color[0] as f64,
             color[3] as f64,
         );
     }

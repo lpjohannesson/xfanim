@@ -41,7 +41,18 @@ struct XFAnimApp {
 impl eframe::App for XFAnimApp {
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
         egui::CentralPanel::default().show(ui, |ui| {
+            ui.place(
+                Rect::from_points(&[Pos2::new(0.0, 0.0), Pos2::new(640.0, 480.0)]),
+                Image::new(ImageSource::Texture(self.render_canvas_texture.texture)),
+            );
+            let draw_panel = ui.place(
+                Rect::from_points(&[Pos2::new(0.0, 0.0), Pos2::new(640.0, 480.0)]),
+                Image::new(ImageSource::Texture(self.stroke_canvas_texture.texture)),
+            );
             ui.input(|i| {
+                if !draw_panel.contains_pointer() {
+                    return;
+                }
                 if i.pointer.button_released(PointerButton::Primary) {
                     self.apply_stroke().unwrap();
                 } else if i.pointer.button_down(PointerButton::Primary)
@@ -51,14 +62,6 @@ impl eframe::App for XFAnimApp {
                     self.stroke_canvas_texture.update(&self.stroke_canvas);
                 }
             });
-            ui.place(
-                Rect::from_points(&[Pos2::new(0.0, 0.0), Pos2::new(640.0, 480.0)]),
-                Image::new(ImageSource::Texture(self.render_canvas_texture.texture)),
-            );
-            ui.place(
-                Rect::from_points(&[Pos2::new(0.0, 0.0), Pos2::new(640.0, 480.0)]),
-                Image::new(ImageSource::Texture(self.stroke_canvas_texture.texture)),
-            );
             ui.heading("XFAnimRS");
             Window::new("Palette").show(ui.ctx(), |ui| {
                 ui.horizontal(|ui| {

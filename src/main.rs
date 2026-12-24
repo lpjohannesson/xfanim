@@ -8,7 +8,9 @@ mod tracer;
 use std::error::Error;
 
 use eframe::CreationContext;
+use eframe::egui::Button;
 use eframe::egui::{self, Image, ImageSource, PointerButton, Pos2, Rect, containers::Window};
+use kurbo::BezPath;
 use linesweeper::BinaryOp;
 
 use crate::canvas::Canvas;
@@ -35,11 +37,14 @@ struct XFAnimApp {
     render_canvas: Canvas,
     render_canvas_texture: CanvasTexture,
     scene: Scene,
-    selected_color: u32,
+    selected_color: usize,
+    pen_down: bool,
 }
 
 impl eframe::App for XFAnimApp {
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
+        let mut update_scene = false;
+
         egui::CentralPanel::default().show(ui, |ui| {
             ui.place(
                 Rect::from_points(&[Pos2::new(0.0, 0.0), Pos2::new(640.0, 480.0)]),
@@ -53,8 +58,17 @@ impl eframe::App for XFAnimApp {
                 if !draw_panel.contains_pointer() {
                     return;
                 }
+                if !self.pen_down {
+                    if i.pointer.button_pressed(PointerButton::Primary) {
+                        self.pen_down = true;
+                    } else {
+                        return;
+                    }
+                }
+
                 if i.pointer.button_released(PointerButton::Primary) {
                     self.apply_stroke().unwrap();
+                    update_scene = true;
                 } else if i.pointer.button_down(PointerButton::Primary)
                     && let Some(pos) = i.pointer.interact_pos()
                 {
@@ -65,15 +79,42 @@ impl eframe::App for XFAnimApp {
             ui.heading("XFAnimRS");
             Window::new("Palette").show(ui.ctx(), |ui| {
                 ui.horizontal(|ui| {
-                    for shape in self.scene.shapes.iter_mut() {
-                        ui.color_edit_button_rgba_premultiplied(&mut shape.color);
+                    for (i, shape) in self.scene.shapes.iter_mut().enumerate() {
+                        ui.vertical(|ui| {
+                            if ui
+                                .color_edit_button_rgba_premultiplied(&mut shape.color)
+                                .changed()
+                            {
+                                update_scene = true;
+                            }
+                            if ui
+                                .add(Button::new("Select").selected(i == self.selected_color))
+                                .clicked()
+                            {
+                                self.selected_color = i;
+                            }
+                        });
                     }
                 });
                 if ui.button("Add color").clicked() {
                     self.scene.shapes.push(FilledShape::create());
                 }
             });
+
+            Window::new("Tools").show(ui.ctx(), |ui| {
+                if ui.button("Clear").clicked() {
+                    for shape in self.scene.shapes.iter_mut() {
+                        shape.shape = BezPath::new();
+                    }
+                    update_scene = true;
+                }
+            })
         });
+
+        if update_scene {
+            Renderer::render_scene(&self.scene, &mut self.render_canvas).unwrap();
+            self.render_canvas_texture.update(&mut self.render_canvas);
+        }
     }
 }
 
@@ -84,10 +125,13 @@ impl XFAnimApp {
         let stroke_canvas = Canvas::create(size).unwrap();
         let stroke_canvas_texture = CanvasTexture::create(&cc.egui_ctx, &stroke_canvas);
 
-        let render_canvas = Canvas::create(size).unwrap();
-        let render_canvas_texture = CanvasTexture::create(&cc.egui_ctx, &render_canvas);
+        let mut render_canvas = Canvas::create(size).unwrap();
+        let mut render_canvas_texture = CanvasTexture::create(&cc.egui_ctx, &render_canvas);
 
         let scene = Scene::create();
+        Renderer::render_scene(&scene, &mut render_canvas).unwrap();
+        render_canvas_texture.update(&render_canvas);
+
         XFAnimApp {
             stroke_canvas,
             stroke_canvas_texture,
@@ -95,22 +139,29 @@ impl XFAnimApp {
             render_canvas,
             render_canvas_texture,
             selected_color: 0,
+            pen_down: false,
         }
     }
 
     fn apply_stroke(&mut self) -> Result<(), Box<dyn Error>> {
-        let shape = &mut self.scene.shapes[0];
-        shape.shape = ShapeOperator::apply_op(
-            &shape.shape,
-            &Tracer::trace_stroke(&self.stroke_canvas)?,
-            BinaryOp::Union,
-        )?;
+        let stroke_shape = &Tracer::trace_stroke(&self.stroke_canvas)?;
+
+        for (i, other_shape) in self.scene.shapes.iter_mut().enumerate() {
+            if i == self.selected_color {
+                continue;
+            }
+
+            other_shape.shape =
+                ShapeOperator::apply_op(&other_shape.shape, &stroke_shape, BinaryOp::Difference)?;
+        }
+
+        let shape = &mut self.scene.shapes[self.selected_color];
+        shape.shape = ShapeOperator::apply_op(&shape.shape, stroke_shape, BinaryOp::Union)?;
 
         Renderer::clear(&mut self.stroke_canvas)?;
         self.stroke_canvas_texture.update(&self.stroke_canvas);
 
-        Renderer::render_scene(&self.scene, &mut self.render_canvas)?;
-        self.render_canvas_texture.update(&self.render_canvas);
+        self.pen_down = false;
 
         Ok(())
     }

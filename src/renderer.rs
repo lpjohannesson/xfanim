@@ -34,7 +34,7 @@ impl Renderer {
 
     pub fn draw_stroke(canvas: &mut Canvas, pos: egui::Pos2) -> Result<(), Box<dyn Error>> {
         let cr = Self::create_cr(canvas)?;
-        Self::set_color(&cr, &[1.0, 1.0, 1.0, 1.0]);
+        Self::set_color(&cr, &[0.0, 0.0, 0.0, 1.0]);
         cr.set_operator(Operator::Source);
         cr.set_antialias(Antialias::None);
 
@@ -54,8 +54,8 @@ impl Renderer {
 
     pub fn render_scene(scene: &Scene, canvas: &mut Canvas) -> Result<(), Box<dyn Error>> {
         let cr = Self::create_cr(canvas)?;
-        Self::set_color(&cr, &[0.0, 0.0, 0.0, 0.0]);
-        cr.set_operator(Operator::Clear);
+        Self::set_color(&cr, &[1.0, 1.0, 1.0, 1.0]);
+        cr.set_operator(Operator::Source);
         cr.paint()?;
 
         cr.set_operator(Operator::Source);

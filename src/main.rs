@@ -39,6 +39,8 @@ struct XFAnimApp {
     scene: Scene,
     selected_color: usize,
     last_pen_pos: Option<Pos2>,
+    erasing: bool,
+    drawing_behind: bool,
 }
 
 impl eframe::App for XFAnimApp {
@@ -68,7 +70,8 @@ impl eframe::App for XFAnimApp {
                 }
 
                 if i.pointer.button_released(PointerButton::Primary) {
-                    self.apply_stroke().unwrap();
+                    self.apply_stroke(self.erasing, self.drawing_behind)
+                        .unwrap();
                     update_scene = true;
                 } else if i.pointer.button_down(PointerButton::Primary)
                     && let Some(pos) = i.pointer.interact_pos()
@@ -106,12 +109,26 @@ impl eframe::App for XFAnimApp {
             });
 
             Window::new("Tools").show(ui.ctx(), |ui| {
-                if ui.button("Clear").clicked() {
-                    for shape in self.scene.shapes.iter_mut() {
-                        shape.shape = BezPath::new();
+                ui.horizontal(|ui| {
+                    if ui.button("Clear").clicked() {
+                        for shape in self.scene.shapes.iter_mut() {
+                            shape.shape = BezPath::new();
+                        }
+                        update_scene = true;
                     }
-                    update_scene = true;
-                }
+                    if ui
+                        .add(Button::new("Erase").selected(self.erasing))
+                        .clicked()
+                    {
+                        self.erasing = !self.erasing;
+                    }
+                    if ui
+                        .add(Button::new("Draw behind").selected(self.drawing_behind))
+                        .clicked()
+                    {
+                        self.drawing_behind = !self.drawing_behind;
+                    }
+                });
             })
         });
 
@@ -144,28 +161,54 @@ impl XFAnimApp {
             render_canvas_texture,
             selected_color: 0,
             last_pen_pos: None,
+            erasing: false,
+            drawing_behind: false,
         }
     }
 
-    fn apply_stroke(&mut self) -> Result<(), Box<dyn Error>> {
-        let stroke_shape = &Tracer::trace_stroke(&self.stroke_canvas)?;
+    fn end_apply_stroke(&mut self) -> Result<(), Box<dyn Error>> {
+        Renderer::clear(&mut self.stroke_canvas)?;
+        self.stroke_canvas_texture.update(&self.stroke_canvas);
+        self.last_pen_pos = None;
+        Ok(())
+    }
 
-        for (i, other_shape) in self.scene.shapes.iter_mut().enumerate() {
-            if i == self.selected_color {
-                continue;
+    fn apply_stroke(&mut self, erasing: bool, drawing_behind: bool) -> Result<(), Box<dyn Error>> {
+        let mut stroke_shape = Tracer::trace_stroke(&self.stroke_canvas)?;
+
+        if erasing {
+            for other_shape in self.scene.shapes.iter_mut() {
+                other_shape.shape = ShapeOperator::apply_op(
+                    &other_shape.shape,
+                    &stroke_shape,
+                    BinaryOp::Difference,
+                )?;
             }
+            self.end_apply_stroke()?;
+            return Ok(());
+        }
 
-            other_shape.shape =
-                ShapeOperator::apply_op(&other_shape.shape, &stroke_shape, BinaryOp::Difference)?;
+        if drawing_behind {
+            for other_shape in self.scene.shapes.iter() {
+                stroke_shape = ShapeOperator::apply_op(
+                    &stroke_shape,
+                    &other_shape.shape,
+                    BinaryOp::Difference,
+                )?;
+            }
+        } else {
+            for other_shape in self.scene.shapes.iter_mut() {
+                other_shape.shape = ShapeOperator::apply_op(
+                    &other_shape.shape,
+                    &stroke_shape,
+                    BinaryOp::Difference,
+                )?;
+            }
         }
 
         let shape = &mut self.scene.shapes[self.selected_color];
-        shape.shape = ShapeOperator::apply_op(&shape.shape, stroke_shape, BinaryOp::Union)?;
-
-        Renderer::clear(&mut self.stroke_canvas)?;
-        self.stroke_canvas_texture.update(&self.stroke_canvas);
-
-        self.last_pen_pos = None;
+        shape.shape = ShapeOperator::apply_op(&shape.shape, &stroke_shape, BinaryOp::Union)?;
+        self.end_apply_stroke()?;
 
         Ok(())
     }

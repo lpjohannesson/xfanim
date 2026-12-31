@@ -26,7 +26,13 @@ pub struct Scene {
 impl Scene {
     pub fn create() -> Scene {
         let mut world = World::new();
-        let root_node = Node::create(&mut world);
+        let mut root_node = Node::create(&mut world, String::from("SceneRoot"));
+        root_node
+            .children
+            .push(Node::create(&mut world, String::from("Node1")));
+        root_node
+            .children
+            .push(Node::create(&mut world, String::from("Node2")));
         Scene {
             world,
             root_node,

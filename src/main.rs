@@ -11,14 +11,15 @@ mod tracer;
 use std::error::Error;
 
 use eframe::CreationContext;
-use eframe::egui::Button;
 use eframe::egui::{self, Image, ImageSource, PointerButton, Pos2, Rect, containers::Window};
+use eframe::egui::{Button, Ui};
 use kurbo::BezPath;
 use linesweeper::BinaryOp;
 
 use crate::canvas::Canvas;
 use crate::canvas_texture::CanvasTexture;
 use crate::renderer::Renderer;
+use crate::scene::node::Node;
 use crate::scene::scene::{FilledShape, Scene};
 use crate::shape_operator::ShapeOperator;
 use crate::tracer::Tracer;
@@ -152,7 +153,9 @@ impl eframe::App for XFAnimApp {
                         self.drawing_behind = !self.drawing_behind;
                     }
                 });
-            })
+            });
+
+            Window::new("Scene").show(ui.ctx(), |ui| Self::show_node_ui(ui, &self.scene.root_node));
         });
 
         if update_scene {
@@ -163,6 +166,14 @@ impl eframe::App for XFAnimApp {
 }
 
 impl XFAnimApp {
+    fn show_node_ui(ui: &mut Ui, node: &Node) {
+        ui.collapsing(&node.name, |ui| {
+            for child in node.children.iter() {
+                Self::show_node_ui(ui, child);
+            }
+        });
+    }
+
     pub fn new(cc: &CreationContext<'_>, size: (usize, usize)) -> XFAnimApp {
         let stroke_canvas = Canvas::create(size).unwrap();
         let stroke_canvas_texture = CanvasTexture::create(&cc.egui_ctx, &stroke_canvas);

@@ -1,4 +1,7 @@
+use hecs::World;
 use kurbo::BezPath;
+
+use crate::scene::node::Node;
 
 pub struct FilledShape {
     pub shape: BezPath,
@@ -15,12 +18,18 @@ impl FilledShape {
 }
 
 pub struct Scene {
+    pub world: World,
+    pub root_node: Node,
     pub shapes: Vec<FilledShape>,
 }
 
 impl Scene {
     pub fn create() -> Scene {
+        let mut world = World::new();
+        let root_node = Node::create(&mut world);
         Scene {
+            world,
+            root_node,
             shapes: vec![FilledShape::create()],
         }
     }

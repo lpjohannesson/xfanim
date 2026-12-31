@@ -1,7 +1,10 @@
 mod canvas;
 mod canvas_texture;
 mod renderer;
-mod scene;
+mod scene {
+    pub mod node;
+    pub mod scene;
+}
 mod shape_operator;
 mod tracer;
 
@@ -16,7 +19,7 @@ use linesweeper::BinaryOp;
 use crate::canvas::Canvas;
 use crate::canvas_texture::CanvasTexture;
 use crate::renderer::Renderer;
-use crate::scene::{FilledShape, Scene};
+use crate::scene::scene::{FilledShape, Scene};
 use crate::shape_operator::ShapeOperator;
 use crate::tracer::Tracer;
 

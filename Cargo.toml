@@ -6,6 +6,7 @@ edition = "2024"
 [dependencies]
 cairo-rs = "0.22.11"
 eframe = "0.38.1"
+hecs = "0.11.4"
 kurbo = "0.13.2"
 linesweeper = "0.5.0"
 vtracer = "1.0.0"

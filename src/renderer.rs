@@ -4,7 +4,7 @@ use cairo::{Antialias, Context, Format, ImageSurface, LineCap, Operator};
 use eframe::egui::Pos2;
 use kurbo::PathEl;
 
-use crate::{canvas::Canvas, scene::Scene};
+use crate::{canvas::Canvas, scene::scene::Scene};
 
 pub struct Renderer {}
 

@@ -21,13 +21,15 @@ use crate::shape_operator::ShapeOperator;
 use crate::tracer::Tracer;
 
 fn main() -> eframe::Result {
+    let size = (1280, 720);
     eframe::run_native(
         "XFAnimRS",
         eframe::NativeOptions {
-            viewport: egui::ViewportBuilder::default().with_inner_size([640.0, 480.0]),
+            viewport: egui::ViewportBuilder::default()
+                .with_inner_size([size.0 as f32, size.1 as f32]),
             ..Default::default()
         },
-        Box::new(|cc| Ok(Box::new(XFAnimApp::new(cc)))),
+        Box::new(|cc| Ok(Box::new(XFAnimApp::new(cc, size)))),
     )
 }
 
@@ -158,9 +160,7 @@ impl eframe::App for XFAnimApp {
 }
 
 impl XFAnimApp {
-    pub fn new(cc: &CreationContext<'_>) -> XFAnimApp {
-        let size = (640, 480);
-
+    pub fn new(cc: &CreationContext<'_>, size: (usize, usize)) -> XFAnimApp {
         let stroke_canvas = Canvas::create(size).unwrap();
         let stroke_canvas_texture = CanvasTexture::create(&cc.egui_ctx, &stroke_canvas);
 

@@ -918,6 +918,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "egui_ltreeview"
+version = "0.11.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "b05da209ee2ae0dff52c99eba50ca158d9e09c747df5a61b4774127aac0bb917"
+dependencies = [
+ "egui",
+]
+
+[[package]]
 name = "egui_system_font_provider"
 version = "0.38.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3585,10 +3594,11 @@ checksum = "3a3b425286980a367278453f3b6d28cdcb134b574e5a35824a6ff5eebad50bb6"
 
 [[package]]
 name = "uuid"
-version = "1.29.3"
+version = "1.30.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "3c14b15dffa2f4bd712103e857140aa04a4f2ff6e955c77d7eb8e53ee02a3b64"
+checksum = "d565c3f46bc4b62bdbff868a5e8625e36af4ec6e6f1d95e4a0a224166335fdb7"
 dependencies = [
+ "getrandom",
  "js-sys",
  "serde_core",
  "wasm-bindgen",
@@ -4434,9 +4444,11 @@ version = "0.1.0"
 dependencies = [
  "cairo-rs",
  "eframe",
+ "egui_ltreeview",
  "hecs",
  "kurbo",
  "linesweeper",
+ "uuid",
  "vtracer",
 ]
 

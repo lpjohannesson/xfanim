@@ -47,13 +47,31 @@ impl eframe::App for XFAnimApp {
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
         let mut update_scene = false;
 
+        let window_size = ui.available_size();
+        let window_size = (window_size.x as usize, window_size.y as usize);
+
+        if window_size != self.render_canvas.size {
+            self.render_canvas = Canvas::create(window_size).unwrap();
+            self.render_canvas_texture = CanvasTexture::create(ui.ctx(), &self.render_canvas);
+
+            self.stroke_canvas = Canvas::create(window_size).unwrap();
+            self.stroke_canvas_texture = CanvasTexture::create(ui.ctx(), &self.stroke_canvas);
+
+            update_scene = true;
+        }
+
+        let window_rect = Rect::from_points(&[
+            Pos2::new(0.0, 0.0),
+            Pos2::new(window_size.0 as f32, window_size.1 as f32),
+        ]);
+
         egui::CentralPanel::default().show(ui, |ui| {
             ui.place(
-                Rect::from_points(&[Pos2::new(0.0, 0.0), Pos2::new(640.0, 480.0)]),
+                window_rect,
                 Image::new(ImageSource::Texture(self.render_canvas_texture.texture)),
             );
             let draw_panel = ui.place(
-                Rect::from_points(&[Pos2::new(0.0, 0.0), Pos2::new(640.0, 480.0)]),
+                window_rect,
                 Image::new(ImageSource::Texture(self.stroke_canvas_texture.texture)),
             );
             ui.input(|i| {
@@ -134,7 +152,7 @@ impl eframe::App for XFAnimApp {
 
         if update_scene {
             Renderer::render_scene(&self.scene, &mut self.render_canvas).unwrap();
-            self.render_canvas_texture.update(&mut self.render_canvas);
+            self.render_canvas_texture.update(&self.render_canvas);
         }
     }
 }

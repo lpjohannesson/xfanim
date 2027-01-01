@@ -13,7 +13,7 @@ use std::error::Error;
 use eframe::CreationContext;
 use eframe::egui::{self, Image, ImageSource, PointerButton, Pos2, Rect, containers::Window};
 use eframe::egui::{Button, Label, Ui};
-use egui_ltreeview::{NodeConfig, TreeView, TreeViewBuilder};
+use egui_ltreeview::{Action, NodeConfig, TreeView, TreeViewBuilder};
 use kurbo::BezPath;
 use linesweeper::BinaryOp;
 use uuid::Uuid;
@@ -39,19 +39,19 @@ fn main() -> eframe::Result {
     )
 }
 
-struct XFAnimApp {
+struct XFAnimApp<'a> {
     stroke_canvas: Canvas,
     stroke_canvas_texture: CanvasTexture,
     render_canvas: Canvas,
     render_canvas_texture: CanvasTexture,
-    scene: Scene,
+    scene: Scene<'a>,
     selected_color: usize,
     last_pen_pos: Option<Pos2>,
     erasing: bool,
     drawing_behind: bool,
 }
 
-impl eframe::App for XFAnimApp {
+impl<'a> eframe::App for XFAnimApp<'a> {
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
         let mut update_scene = false;
 
@@ -158,9 +158,17 @@ impl eframe::App for XFAnimApp {
             });
 
             Window::new("Scene").show(ui.ctx(), |ui| {
-                TreeView::new(ui.make_persistent_id("Scene tree")).show(ui, |builder| {
-                    Self::show_node_ui(&self.scene.root_node, builder);
-                })
+                for action in TreeView::new(ui.make_persistent_id("Scene tree"))
+                    .show(ui, |builder| {
+                        Self::show_node_ui(&self.scene.root_node, builder);
+                    })
+                    .1
+                {
+                    match action {
+                        Action::SetSelected(nodes) => {}
+                        _ => {}
+                    }
+                }
             });
         });
 
@@ -186,16 +194,8 @@ impl<'a> NodeConfig<Uuid> for &Node {
     }
 }
 
-impl XFAnimApp {
-    fn show_node_ui(node: &Node, builder: &mut TreeViewBuilder<Uuid>) {
-        builder.node(node);
-        builder.close_dir_in(node.children.len());
-        for child in node.children.iter() {
-            Self::show_node_ui(child, builder);
-        }
-    }
-
-    pub fn new(cc: &CreationContext<'_>, size: (usize, usize)) -> XFAnimApp {
+impl XFAnimApp<'_> {
+    pub fn new<'a>(cc: &CreationContext<'_>, size: (usize, usize)) -> XFAnimApp<'a> {
         let stroke_canvas = Canvas::create(size).unwrap();
         let stroke_canvas_texture = CanvasTexture::create(&cc.egui_ctx, &stroke_canvas);
 
@@ -216,6 +216,16 @@ impl XFAnimApp {
             last_pen_pos: None,
             erasing: false,
             drawing_behind: false,
+        }
+    }
+}
+
+impl<'a> XFAnimApp<'a> {
+    fn show_node_ui(node: &Node, builder: &mut TreeViewBuilder<Uuid>) {
+        builder.node(node);
+        builder.close_dir_in(node.children.len());
+        for child in node.children.iter() {
+            Self::show_node_ui(child, builder);
         }
     }
 

@@ -1,5 +1,8 @@
+use std::collections::{HashMap, btree_map::Entry::Occupied, hash_map::Entry::Vacant};
+
 use hecs::World;
 use kurbo::BezPath;
+use uuid::Uuid;
 
 use crate::scene::node::Node;
 
@@ -17,26 +20,37 @@ impl FilledShape {
     }
 }
 
-pub struct Scene {
+pub struct Scene<'a> {
     pub world: World,
-    pub root_node: Node,
+    pub root_node: Option<&'a Node<'a>>,
+    pub id_map: HashMap<Uuid, Node<'a>>,
     pub shapes: Vec<FilledShape>,
 }
 
-impl Scene {
-    pub fn create() -> Scene {
-        let mut world = World::new();
-        let mut root_node = Node::create(&mut world, String::from("SceneRoot"));
-        root_node
-            .children
-            .push(Node::create(&mut world, String::from("Node1")));
-        root_node
-            .children
-            .push(Node::create(&mut world, String::from("Node2")));
-        Scene {
-            world,
-            root_node,
+impl<'a> Scene<'a> {
+    pub fn create_node(&'a mut self, parent: Option<Uuid>, name: String) -> Uuid {
+        let id = Uuid::new_v4();
+        let node = Node {
+            id,
+            name,
+            entity: self.world.spawn(()),
+            children: vec![],
+        };
+        self.id_map.insert(node.id, node);
+        id
+    }
+
+    pub fn create() -> Scene<'a> {
+        let mut scene = Scene {
+            world: World::new(),
+            root_node: None,
+            id_map: HashMap::new(),
             shapes: vec![FilledShape::create()],
-        }
+        };
+
+        let root_node = scene.create_node(None, String::from("RootNode"));
+        scene.create_node(Some(root_node), String::from("Node1"));
+        scene.create_node(Some(root_node), String::from("Node2"));
+        scene
     }
 }
